@@ -24,7 +24,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -48,7 +48,11 @@ if (existsSync(shotSrc)) {
   for (const name of readdirSync(shotSrc)) {
     if (!name.endsWith('.jpg.b64')) continue;
     const jpeg = Buffer.from(readFileSync(join(shotSrc, name), 'utf8'), 'base64');
-    writeFileSync(join(out, 'screenshots', name.slice(0, -4)), jpeg);
+    // The copied JPEG may be read-only (the grader's /bot is 0444 and
+    // cpSync preserves modes), so remove it before writing the fresh one.
+    const dest = join(out, 'screenshots', name.slice(0, -4));
+    rmSync(dest, { force: true });
+    writeFileSync(dest, jpeg);
   }
 }
 
