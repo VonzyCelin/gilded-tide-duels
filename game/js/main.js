@@ -39,6 +39,18 @@ function campaignSetup(index) {
     playerHp: 30 + (G.save.campaign.hpBonus || 0), difficulty: foe.skill, campaignIndex: index,
   };
 }
+// Ascension Trials: duel a district's rival under that district's rule,
+// with the 30-card Trials deck and the campaign's earned relics.
+function startTrial(index) {
+  const district = GT.DISTRICTS[index];
+  const foe = GT.RIVALS[district.rival];
+  startDuel({
+    seed: (Date.now() % 1000000000) + index * 104729, foe, mode: 'trials',
+    playerDeck: GT.TRIALS_DECK.slice(), playerRelics: G.save.campaign.relics.slice(),
+    playerHp: 32, difficulty: foe.skill, districtIndex: index,
+  });
+  GT.applyDistrict(G.duel, district);
+}
 function quickSetup() {
   const foe = GT.OPPONENTS[G.quickFoe];
   return {
@@ -70,7 +82,12 @@ function recordResult() {
     star = duel.player.hp >= 20 ? 3 : duel.player.hp >= 10 ? 2 : 1;
     save.campaign.stars[duel.foe.id] = Math.max(save.campaign.stars[duel.foe.id] || 0, star);
     if (idx >= save.campaign.unlocked && idx < 7) save.campaign.unlocked = idx + 1;
+  } else if (won && duel.mode === 'trials') {
+    gold = 60;
+    save.trialsWon = save.trialsWon || [];
+    if (duel.district && !save.trialsWon.includes(duel.district.id)) save.trialsWon.push(duel.district.id);
   } else if (won) gold = 25;
+  if (save.campaign.relics.includes('relic-abacus')) gold = Math.round(gold * 1.5);
   save.campaign.gold += gold;
   G.pendingReward = { gold, star };
   persist();
@@ -146,6 +163,8 @@ const ACTIONS = {
   'goto-codex': () => go('codex'),
   'goto-hall': () => go('hall'),
   'goto-shop': () => go('shop'),
+  'goto-trials': () => go('trials'),
+  'trial-duel': (i) => startTrial(i),
   'goto-draft': () => { startDraft(); GT.audio.play('draft'); },
   'goto-daily': () => {
     const seed = GT.hashSeed('gilded-tide-' + G.dailySeedLabel);
@@ -400,11 +419,12 @@ function stageShot(name) {
 
   if (name === 'title') { G.screen = 'title'; return; }
   if (name === 'results') { G.screen = 'hall'; return; }
+  if (name === 'trials') { G.save.trialsWon = ['foundry', 'mirror-pools', 'kiln-yards']; G.screen = 'trials'; return; }
   if (name === 'draft') {
     G.draft = {
       seed: 424242,
-      picked: ['ember-sprite', 'cinder-imp', 'kiln-golem', 'pyre-knight', 'ash-hound', 'kindle', 'spark-bolt'],
-      choices: ['solar-drake', 'tidal-matriarch', 'rose-queen'],
+      picked: ['ember-sprite', 'furnace-sprite', 'ember-lancer', 'pyre-knight', 'pool-sprite', 'kindle', 'backdraft'],
+      choices: ['ashen-duchess', 'mother-of-pearls', 'queen-of-hedges'],
     };
     G.screen = 'draft';
     return;
@@ -427,19 +447,21 @@ function stageShot(name) {
     side.board.push(c);
     return c;
   };
+  // Ascension Trial in the Rose Gardens district (rule bends the duel).
+  GT.applyDistrict(duel, GT.DISTRICTS[7]);
   // Enemy board: four Thorn creatures — their ♪ board aura (+1 ATK) is live.
   put(E, 'grove-keeper');                       // Guard — the legal TARGET
   put(E, 'venom-dancer', { hp: 2 });
   put(E, 'elder-treant', { hp: 7 });
-  put(E, 'briar-wolf');
-  // Player board: Ember pair (chain in progress) + lancer + stag.
+  put(E, 'thorn-matriarch', { hp: 6 });         // v3 Thorns matriarch
+  // Player board: Ember pair (chain in progress) + Pierce lancer + stag.
   put(P, 'pyre-knight');
-  put(P, 'solar-drake', { hp: 6 });             // new v2 legendary
-  const attacker = put(P, 'dawn-lancer');       // selected, ready, Swift+Shield
-  put(P, 'stag-of-the-hollow', { hp: 5 });      // new v2 epic
-  // Hand: both new legendaries' sibling + a Kindle that would trigger
-  // Ember Resonance III right now (♪ badge + suit glow).
-  P.hand = ['tidal-matriarch', 'frost-lance', 'oracle-of-eclipses', 'kindle', 'cometfall-salvo', 'masquerade']
+  put(P, 'ashen-duchess', { hp: 6 });           // v3 legendary, Pierce+Lifedrain
+  const attacker = put(P, 'star-lancer');       // selected, ready, Swift+Pierce
+  put(P, 'stag-of-the-hollow', { hp: 5 });      // v2 epic
+  // Hand: v3 legendaries + a Kindle that would trigger Ember Resonance
+  // III right now (♪ badge + suit glow).
+  P.hand = ['mother-of-pearls', 'frost-lance', 'queen-of-hedges', 'kindle', 'cometfall-salvo', 'grand-arbiter']
     .map(id => GT.instantiate(id));
   E.hand = ['rose-queen', 'thorn-volley', 'regrowth', 'wild-growth', 'briar-circlet']
     .map(id => GT.instantiate(id));
@@ -453,15 +475,15 @@ function stageShot(name) {
   E.resonance = { suit: 'thorn', count: 1, triggers: 1 };
   duel.stats.resonance = 2;
   duel.log = [
-    { icon: '⚔️', text: 'The Rose Queen accepts your challenge!' },
-    { icon: '🌿', text: 'Rose Queen plays Elder Treant (7⚡), heals 5.' },
+    { icon: '🏛️', text: 'Trial: The Rose Gardens — your creatures mend 1/turn.' },
+    { icon: '🌿', text: 'Rose Queen plays Thorn Matriarch (5⚡), summons a Sprout.' },
     { icon: '🔥', text: 'You play Pyre Knight (4⚡) — 2 to Venom Dancer.' },
-    { icon: '🐉', text: 'Solar Drake of Ashes arrives! 2 to all her creatures.' },
+    { icon: '👑', text: 'Ashen Duchess arrives! 3 to all her creatures.' },
     { icon: '♪', text: 'RESONANCE II 🔥 Ember — deals 1 damage to the Rose Queen!' },
     { icon: '♥', text: 'Rose Queen at 17 Life. Her Thorn board resonates +1 ATK!' },
-    { icon: '▶', text: 'Your turn — Dawn Lancer ready; Kindle triggers Resonance III!' },
+    { icon: '▶', text: 'Your turn — Star Lancer (Pierce!) ready; Kindle triggers Resonance III!' },
   ];
-  duel.banner = { title: 'YOUR TURN', sub: 'Turn 6 — Energy 6/8 · ♪ Ember Resonance ×2 · Dawn Lancer ready ⚔', t: 0.6 };
+  duel.banner = { title: 'YOUR TURN', sub: '🏛️ Rose Gardens · Turn 6 · Energy 6/8 · ♪ Resonance ×2 · Pierce ready ⚔', t: 0.6 };
   G.duel = duel;
   G.screen = 'duel';
 }
@@ -488,6 +510,7 @@ function frame(now) {
   else if (G.screen === 'codex') GT.drawCodex(G);
   else if (G.screen === 'reward') GT.drawReward(G);
   else if (G.screen === 'shop') GT.drawShop(G);
+  else if (G.screen === 'trials') GT.drawTrials(G);
   else if (G.screen === 'hall') GT.drawHall(G);
   else if (G.screen === 'duel' && G.duel) GT.drawDuel(G, now);
   if (G.screen === 'duel') GT.drawEffects(G, G.shotMode ? 0 : dt);

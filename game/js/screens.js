@@ -20,7 +20,7 @@ function fanOfCards(G, cx, cy, ids, scale) {
 GT.drawTitle = function (G, t) {
   const ctx = G.ctx;
   // hero fan behind the title
-  fanOfCards(G, 640, 310, ['solar-drake', 'tidal-matriarch', 'rose-queen', 'seraph', 'phoenix-warden'], 1.06);
+  fanOfCards(G, 640, 310, ['ashen-duchess', 'mother-of-pearls', 'queen-of-hedges', 'seraph-of-embers', 'grand-arbiter'], 1.06);
   ctx.save();
   ctx.fillStyle = 'rgba(4,20,32,0.45)'; ctx.fillRect(0, 0, GT.W, 236);
   GT.text(ctx, '✦  THE SUNKEN COURT PRESENTS  ✦', 640, 44, 17, '#a8d4e8', 'center', 800, 'Arial, sans-serif');
@@ -28,36 +28,37 @@ GT.drawTitle = function (G, t) {
   GT.text(ctx, 'GILDED TIDE', 640, 108, 92, '#ffd94d', 'center', 900);
   ctx.shadowBlur = 0;
   GT.text(ctx, '— Duels of the Sunken Court —', 640, 172, 34, '#fff7dd', 'center', 700);
-  GT.text(ctx, 'A 56-card duelling game of Ember 🔥 · Tide 🌊 · Thorn 🌿 · Star ✦ — now with ♪ Resonance combos', 640, 208, 17, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
+  GT.text(ctx, '112 cards · 12 rivals · 12 districts · 24 relics — Ember 🔥 Tide 🌊 Thorn 🌿 Star ✦ Court 👑', 640, 208, 19, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
   ctx.restore();
 
   const bx = 440, bw = 400;
-  GT.button(G, bx, 428, bw, 58, '⚔️  CAMPAIGN — Climb the Ladder', 'goto-campaign', { primary: true, size: 21 });
-  GT.button(G, bx, 496, bw, 50, '🃏  QUICK DUEL vs the Court', 'goto-quick', { size: 19 });
-  GT.button(G, 440, 556, 194, 50, '🎲 DRAFT', 'goto-draft', { size: 19 });
-  GT.button(G, 646, 556, 194, 50, '📖 CODEX', 'goto-codex', { size: 19 });
-  GT.button(G, 440, 616, 194, 50, '❓ HOW TO PLAY', 'open-help', { size: 17 });
-  GT.button(G, 646, 616, 194, 50, '🏆 HALL OF DUELS', 'goto-hall', { size: 17 });
+  GT.button(G, bx, 424, bw, 52, '⚔️  CAMPAIGN — Climb the Ladder', 'goto-campaign', { primary: true, size: 21 });
+  GT.button(G, bx, 484, bw, 48, '🏛️  ASCENSION TRIALS — 12 Districts', 'goto-trials', { primary: true, size: 19 });
+  GT.button(G, 440, 540, 194, 46, '🃏 QUICK DUEL', 'goto-quick', { size: 17 });
+  GT.button(G, 646, 540, 194, 46, '🎲 DRAFT', 'goto-draft', { size: 17 });
+  GT.button(G, 440, 594, 194, 46, '📖 CODEX · 112', 'goto-codex', { size: 17 });
+  GT.button(G, 646, 594, 194, 46, '🏆 HALL OF DUELS', 'goto-hall', { size: 16 });
+  GT.button(G, 440, 646, 400, 34, '❓ HOW TO PLAY — Resonance ♪ · Pierce · Thorns · Ward · Echo', 'open-help', { size: 14 });
 
   // ladder preview strip (right) + record (left)
   const save = G.save;
-  GT.panel(ctx, 36, 428, 356, 238);
-  GT.text(ctx, 'YOUR LEGEND', 214, 462, 20, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
+  GT.panel(ctx, 36, 424, 356, 256);
+  GT.text(ctx, 'YOUR LEGEND', 214, 458, 20, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
   GT.text(ctx, '🏆 ' + save.stats.wins + ' wins    💀 ' + save.stats.losses + ' losses', 214, 500, 19, '#fff7dd', 'center', 800, 'Arial, sans-serif');
   GT.text(ctx, '🔥 Best streak ' + save.stats.bestStreak + '   🪙 ' + save.campaign.gold + ' gold', 214, 532, 17, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
   GT.text(ctx, 'Campaign: ' + Math.min(save.campaign.unlocked + 1, 8) + ' / 8 duelists reached', 214, 564, 16, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
   GT.text(ctx, 'Daily Duel seed: ' + G.dailySeedLabel, 214, 596, 15, '#a8d4e8', 'center', 600, 'Arial, sans-serif');
   GT.button(G, 116, 616, 196, 38, '🌅 DAILY DUEL', 'goto-daily', { size: 16 });
 
-  GT.panel(ctx, 888, 428, 356, 238);
-  GT.text(ctx, 'THE LADDER OF THE COURT', 1066, 462, 19, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
-  GT.OPPONENTS.forEach((foe, i) => {
-    const y = 492 + i * 21;
-    const unlocked = i <= save.campaign.unlocked;
+  GT.panel(ctx, 888, 424, 356, 256);
+  GT.text(ctx, 'THE 12 RIVALS OF THE COURT', 1066, 450, 18, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
+  GT.RIVALS.forEach((foe, i) => {
+    const y = 476 + i * 16.5;
+    const unlocked = i <= save.campaign.unlocked || i >= 8;
     const stars = save.campaign.stars[foe.id] || 0;
-    GT.drawPortrait(ctx, 922, y, 10, foe.face, foe.hue);
-    GT.text(ctx, (i + 1) + '. ' + foe.name, 940, y, 14.5, unlocked ? '#fff7dd' : 'rgba(190,225,245,0.45)', 'left', 700, 'Arial, sans-serif');
-    GT.text(ctx, stars ? '⭐'.repeat(stars) : (unlocked ? '♥ ' + foe.hp : '🔒'), 1224, y, 13, '#ffd94d', 'right', 700, 'Arial, sans-serif');
+    GT.drawPortrait(ctx, 918, y, 8, foe.face, foe.hue);
+    GT.text(ctx, (i + 1) + '. ' + foe.name, 934, y, 13.5, unlocked ? '#fff7dd' : 'rgba(190,225,245,0.45)', 'left', 700, 'Arial, sans-serif');
+    GT.text(ctx, stars ? '⭐'.repeat(stars) : (i >= 8 ? '🏛️ ♥ ' + foe.hp : (unlocked ? '♥ ' + foe.hp : '🔒')), 1224, y, 12, '#ffd94d', 'right', 700, 'Arial, sans-serif');
   });
   GT.text(ctx, 'Keyboard + mouse · M mute · H help · progress saves automatically', 640, 700, 13, 'rgba(190,225,245,0.8)', 'center', 600, 'Arial, sans-serif');
 };
@@ -170,7 +171,7 @@ GT.drawDraft = function (G) {
 GT.drawCodex = function (G) {
   const ctx = G.ctx;
   GT.text(ctx, '📖 CODEX OF THE FOUR SUITS', 640, 44, 38, '#ffd94d', 'center', 900);
-  const filters = [['all', 'All 56'], ['ember', '🔥 Ember'], ['tide', '🌊 Tide'], ['thorn', '🌿 Thorn'], ['star', '✦ Star'], ['court', '👑 Court']];
+  const filters = [['all', 'All ' + GT.CARDS.length], ['ember', '🔥 Ember'], ['tide', '🌊 Tide'], ['thorn', '🌿 Thorn'], ['star', '✦ Star'], ['court', '👑 Court']];
   filters.forEach(([id, label], i) => {
     GT.button(G, 196 + i * 152, 72, 140, 42, label, 'codex-filter', { primary: G.codexFilter === id, size: 16, data: id });
   });
@@ -201,19 +202,20 @@ GT.drawHelp = function (G) {
     ['💤 Sickness', 'New creatures wait a turn — unless they have Swift. Frozen ❄ creatures skip an attack.'],
     ['♪ Resonance', 'Play 2+ cards of one suit in a turn for a suit bonus (🔥 burn, 🌊 draw, 🌿 heal/grow, ✦ shield); a 3rd is stronger, creatures arrive +1/+1, Court is wild. 3 of a suit on board = +1 Attack aura.'],
     ['🌊 Fatigue', 'Drawing from an empty deck wounds you, worse each time. Finish the duel!'],
+    ['🏛️ Trials', 'Ascension Trials: 12 districts, each with a rule (Ember Rain, Mirror Pools…) and a rival guarding it.'],
   ];
   lines.forEach(([head, body], i) => {
-    const y = 122 + i * 44;
-    GT.text(ctx, head, 240, y, 18, '#ffd94d', 'left', 900, 'Arial, sans-serif');
-    ctx.font = '600 15.5px Arial, sans-serif'; ctx.fillStyle = '#eaf6ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    GT.wrap(ctx, body, 392, y - 8, 660, 19, 2);
+    const y = 114 + i * 38;
+    GT.text(ctx, head, 240, y, 17, '#ffd94d', 'left', 900, 'Arial, sans-serif');
+    ctx.font = '600 15px Arial, sans-serif'; ctx.fillStyle = '#eaf6ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    GT.wrap(ctx, body, 392, y - 8, 660, 18, 2);
   });
-  GT.text(ctx, 'KEYWORDS', 640, 442, 20, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
+  GT.text(ctx, 'KEYWORDS', 640, 432, 20, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
   GT.KEYWORDS.forEach(([kw, desc], i) => {
-    const x = 240 + (i % 2) * 440, y = 470 + Math.floor(i / 2) * 31;
-    GT.text(ctx, kw, x, y, 16, '#7dff8a', 'left', 900, 'Arial, sans-serif');
-    ctx.font = '600 13.5px Arial, sans-serif'; ctx.fillStyle = '#d8ecf6'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    GT.wrap(ctx, desc, x + 104, y - 6, 320, 16, 2);
+    const x = 240 + (i % 2) * 440, y = 458 + Math.floor(i / 2) * 27;
+    GT.text(ctx, kw, x, y, 15, '#7dff8a', 'left', 900, 'Arial, sans-serif');
+    ctx.font = '600 12.5px Arial, sans-serif'; ctx.fillStyle = '#d8ecf6'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    GT.wrap(ctx, desc, x + 104, y - 6, 320, 15, 2);
   });
   ctx.restore();
   GT.button(G, 520, 640 - 34, 240, 52, '✔ Got it!', 'close-help', { primary: true, size: 20 });
@@ -248,16 +250,18 @@ GT.drawShop = function (G) {
   const ctx = G.ctx, save = G.save;
   GT.text(ctx, '🛒 THE COURT SHOP', 640, 56, 42, '#ffd94d', 'center', 900);
   GT.text(ctx, '🪙 ' + save.campaign.gold + ' gold — relics empower every campaign duel. Sold by a very polite eel.', 640, 96, 17, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
+  GT.text(ctx, '24 relics in stock — every one a working passive for campaign & Trials duels.', 640, 122, 15, '#ffe9a0', 'center', 800, 'Arial, sans-serif');
   GT.RELICS.forEach((relic, i) => {
-    const x = 64 + (i % 4) * 296, y = 130 + Math.floor(i / 4) * 236, w = 272, h = 216;
+    const x = 40 + (i % 6) * 204, y = 140 + Math.floor(i / 6) * 122, w = 192, h = 112;
     const owned = save.campaign.relics.includes(relic.id);
     GT.panel(ctx, x, y, w, h);
-    GT.text(ctx, relic.icon, x + w / 2, y + 52, 52, '#fff');
-    GT.text(ctx, relic.name, x + w / 2, y + 102, 19, '#fff7dd', 'center', 800);
-    ctx.font = '600 14.5px Arial, sans-serif'; ctx.fillStyle = '#d8ecf6'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    GT.wrap(ctx, relic.text, x + w / 2, y + 124, w - 36, 19, 2);
-    if (owned) GT.text(ctx, '✔ OWNED', x + w / 2, y + h - 26, 17, '#7dff8a', 'center', 900, 'Arial, sans-serif');
-    else GT.button(G, x + 56, y + h - 50, w - 112, 40, '🪙 Buy · ' + relic.price, 'shop-buy', { primary: save.campaign.gold >= relic.price, size: 17, data: relic.id });
+    GT.text(ctx, relic.icon, x + 30, y + 30, 30, '#fff');
+    GT.text(ctx, relic.name, x + 54, y + 22, 14.5, '#fff7dd', 'left', 800);
+    GT.text(ctx, GT.SUITS[relic.suit].icon + ' ' + GT.SUITS[relic.suit].name, x + 54, y + 42, 12, GT.SUITS[relic.suit].color, 'left', 700, 'Arial, sans-serif');
+    ctx.font = '600 12px Arial, sans-serif'; ctx.fillStyle = '#d8ecf6'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    GT.wrap(ctx, relic.text, x + 12, y + 58, w - 24, 15, 2);
+    if (owned) GT.text(ctx, '✔ OWNED', x + w - 10, y + h - 14, 13, '#7dff8a', 'right', 900, 'Arial, sans-serif');
+    else GT.button(G, x + w - 92, y + h - 34, 82, 26, '🪙 ' + relic.price, 'shop-buy', { primary: save.campaign.gold >= relic.price, size: 14, data: relic.id });
   });
   GT.button(G, 36, 640, 220, 52, '← Campaign', 'goto-campaign', { size: 18 });
   GT.button(G, 1024, 640, 220, 52, '❤️ Heal +6 · 🪙40', 'shop-heal', { size: 17 });
@@ -309,3 +313,36 @@ function drawResultPanel(G, x, y, w, h, won, record) {
     GT.text(ctx, won ? 'No victory carved yet — go earn one!' : 'No defeats. The court is impressed… so far.', x + w / 2, y + 220, 18, '#d8ecf6', 'center', 700, 'Arial, sans-serif');
   }
 }
+
+// ---- Ascension Trials: the 12 Districts -----------------------------------
+// Each district card names its arena, its rule and the rival who guards
+// it; clicking DUEL starts a real duel under that rule (GT.applyDistrict
+// + the district hooks in engine.js), with the 30-card Trials deck and
+// whatever relics the campaign has earned.
+GT.drawTrials = function (G) {
+  const ctx = G.ctx;
+  GT.text(ctx, '🏛️ ASCENSION TRIALS — THE 12 DISTRICTS', 640, 46, 38, '#ffd94d', 'center', 900);
+  GT.text(ctx, 'Twelve arenas, twelve rules, twelve rivals. Win a district to carve its name in the Hall — 112 cards, 24 relics, one throne.', 640, 82, 16, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
+  GT.DISTRICTS.forEach((district, i) => {
+    const x = 40 + (i % 4) * 306, y = 104 + Math.floor(i / 4) * 178, w = 290, h = 164;
+    const foe = GT.RIVALS[district.rival];
+    const suit = GT.SUITS[district.suit];
+    const won = (G.save.trialsWon || []).includes(district.id);
+    GT.panel(ctx, x, y, w, h);
+    ctx.save();
+    ctx.fillStyle = suit.color;
+    ctx.fillRect(x + 10, y + 10, w - 20, 4);
+    ctx.restore();
+    GT.text(ctx, suit.icon + ' ' + district.name, x + w / 2, y + 36, 19, '#fff7dd', 'center', 900);
+    ctx.font = '600 13.5px Arial, sans-serif'; ctx.fillStyle = '#d8ecf6';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    GT.wrap(ctx, district.text, x + w / 2, y + 52, w - 28, 17, 2);
+    GT.drawPortrait(ctx, x + 44, y + 116, 24, foe.face, foe.hue);
+    GT.text(ctx, foe.name, x + 78, y + 106, 15, '#ffe9a0', 'left', 800);
+    GT.text(ctx, '♥ ' + foe.hp + ' · ' + GT.SUITS[foe.suit].name + ' rival', x + 78, y + 126, 12, '#a8d4e8', 'left', 600, 'Arial, sans-serif');
+    if (won) GT.text(ctx, '🏆', x + w - 22, y + 34, 20, '#7dff8a', 'center', 900, 'Arial, sans-serif');
+    GT.button(G, x + w - 118, y + h - 44, 104, 34, won ? '↻ REMATCH' : '⚔️ DUEL', 'trial-duel', { primary: !won, size: 15, data: i });
+  });
+  GT.button(G, 36, 648, 200, 50, '← Title', 'goto-title', { size: 18 });
+  GT.text(ctx, 'Trials deck: 30 cards mixing Resonance anchors with Pierce · Thorns · Ward · Echo · Regen — plus your campaign relics.', 700, 673, 15, '#ffe9a0', 'center', 700, 'Arial, sans-serif');
+};

@@ -12,6 +12,11 @@ GT.creatureValue = function (duel, side, c) {
   if (c.kw.includes('Lifedrain')) v += 2;
   if (c.kw.includes('Shield') && c.shieldUp) v += 2;
   if (c.kw.includes('Splash')) v += 1.5;
+  if (c.kw.includes('Pierce')) v += 2;
+  if (c.kw.includes('Thorns')) v += 2;
+  if (c.kw.includes('Ward')) v += 2;
+  if (c.kw.includes('Echo')) v += 1.5;
+  if (c.kw.includes('Regen')) v += 1.5;
   if (c.frozen) v -= 2;
   return v;
 };
@@ -140,7 +145,7 @@ GT.aiStep = function (duel) {
       }
       for (const target of targets) {
         const kills = atk >= target.hp || attacker.kw.includes('Venom');
-        const dies = GT.effAtk(duel, foe, target) >= attacker.hp || target.kw.includes('Venom');
+        const dies = GT.effAtk(duel, foe, target) + (target.kw.includes('Thorns') ? 2 : 0) >= attacker.hp || target.kw.includes('Venom');
         let s = 0;
         if (kills) s += GT.creatureValue(duel, foe, target) + 3;
         else s += atk * 0.8;

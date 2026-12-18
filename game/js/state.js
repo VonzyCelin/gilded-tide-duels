@@ -106,6 +106,8 @@ GT.newDuel = function (opts) {
   });
   // Relic passives that shape the opening.
   if (player.relics.includes('relic-heart')) { player.hp += 6; player.maxHp += 6; }
+  if (player.relics.includes('relic-secondheart')) { player.hp += 10; player.maxHp += 10; }
+  if (player.relics.includes('relic-bulwark')) player.shield += 6;
   const duel = {
     seed: opts.seed, rng, mode: opts.mode || 'quick', foe,
     difficulty: opts.difficulty ?? foe.skill ?? 1,
@@ -120,7 +122,8 @@ GT.newDuel = function (opts) {
   GT.log(duel, '⚔️', foe.name + ' accepts your challenge!');
   GT.log(duel, '🃏', 'Mulligan: click cards to replace, then Begin.');
   // Opening hands: player 4 (+1 with Oracle's Lens), enemy 4.
-  const opening = 4 + (player.relics.includes('relic-lens') ? 1 : 0);
+  const opening = 4 + (player.relics.includes('relic-lens') ? 1 : 0)
+    + (player.relics.includes('relic-compass') ? 2 : 0);
   for (let i = 0; i < opening; i++) GT.drawCard(duel, player, true);
   for (let i = 0; i < 4; i++) GT.drawCard(duel, enemy, true);
   return duel;
@@ -180,11 +183,17 @@ GT.wouldResonate = function (side, card) {
 GT.effAtk = function (duel, side, creature) {
   let atk = creature.atk + creature.buffAtk;
   if (side.relics.includes('relic-ember') || side.relics.includes('ember-crown')) atk += 1;
+  if (side.relics.includes('relic-forge') && creature.kw.includes('Swift')) atk += 1;
+  if (side.relics.includes('relic-banner') && side.board.length >= 3) atk += 1;
+  if (side.districtAtk) atk += side.districtAtk; // Kiln Yards district
   if (GT.isResonant(side, creature)) atk += 1;
   return Math.max(0, atk);
 };
 GT.effMaxHp = function (side, creature) {
   let hp = creature.maxHp + creature.buffHp;
   if (side.relics.includes('relic-thorn') || side.relics.includes('briar-circlet')) hp += 2;
+  if (side.relics.includes('relic-coralplate')) hp += 1;
+  if (side.relics.includes('relic-guardian') && creature.kw.includes('Guard')) hp += 3;
+  if (side.districtGuardHp && creature.kw.includes('Guard')) hp += side.districtGuardHp; // Thornwild
   return hp;
 };

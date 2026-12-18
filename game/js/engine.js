@@ -28,11 +28,12 @@ GT.damageHero = function (duel, side, amount, source) {
   GT.burst(duel, pos.x, pos.y, '#ff7a3c', 16);
   duel.shake = Math.max(duel.shake, dmg >= 5 ? 9 : 5);
   if (side === duel.enemy) duel.stats.damageDealt += dmg + absorbed;
-  // Serpent Fang: a struck hero bites back.
-  if (side.relics.includes('relic-fang') && source === 'attack') {
+  // Serpent Fang / Thornmail Crown: a struck hero bites back.
+  if (source === 'attack' && (side.relics.includes('relic-fang') || side.relics.includes('relic-thornmail'))) {
     const foe = GT.other(duel, side);
-    foe.hp -= 1;
-    GT.log(duel, '🐍', 'Serpent Fang bites ' + foe.name.split(' —')[0] + ' for 1.');
+    const bite = side.relics.includes('relic-thornmail') ? 2 : 1;
+    foe.hp -= bite;
+    GT.log(duel, '🐍', (bite === 2 ? 'Thornmail Crown' : 'Serpent Fang') + ' bites ' + foe.name.split(' —')[0] + ' for ' + bite + '.');
   }
   GT.checkEnd(duel);
   return dmg + absorbed;
@@ -76,7 +77,13 @@ GT.killCreature = function (duel, owner, creature) {
   if (i < 0) return;
   const pos = GT.creaturePos(duel, owner, creature);
   owner.board.splice(i, 1);
-  owner.discard.push(creature.id);
+  // Echo: the first death returns the creature to hand instead of discard.
+  if (creature.kw.includes('Echo') && !creature.echoUsed && owner.hand.length < 8) {
+    const back = GT.instantiate(creature.id);
+    back.echoUsed = true;
+    owner.hand.push(back);
+    GT.log(duel, '🔁', creature.def.name + ' echoes back to hand!');
+  } else owner.discard.push(creature.id);
   GT.burst(duel, pos.x, pos.y, '#ffffff', 22);
   GT.floater(duel, pos.x, pos.y - 20, '💀', '#fff', true);
   GT.log(duel, '💀', creature.def.name + ' is destroyed.');
@@ -105,6 +112,28 @@ GT.startTurn = function (duel, side, first) {
   if (!first) {
     GT.drawCard(duel, side);
     if (side.relics.includes('relic-tide') || side.relics.includes('tide-pearl')) GT.drawCard(duel, side);
+    if (side.relics.includes('relic-ledger')) GT.drawCard(duel, side);
+    // District turn-start rules (Ascension Trials).
+    if (duel.districtRule === 'arcade') GT.drawCard(duel, side);
+    if (duel.districtRule === 'library' && side === duel.player) GT.drawCard(duel, side);
+    if (duel.districtRule === 'ember-rain') GT.damageHero(duel, side, 1, 'district');
+    if (duel.districtRule === 'dawn') GT.healHero(duel, side, 1);
+    if (duel.districtRule === 'gardens' && side === duel.player)
+      for (const c of side.board) c.hp = Math.min(GT.effMaxHp(side, c), c.hp + 1);
+    // Relic turn-start passives (v3 relics).
+    if (side.relics.includes('relic-dawnbell')) GT.healHero(duel, side, 2);
+    if (side.relics.includes('relic-mirror')) side.shield += 2;
+    if (side.relics.includes('relic-emberheart')) GT.damageHero(duel, GT.other(duel, side), 1, 'relic');
+    if (side.relics.includes('relic-treasury')) side.energy += 1;
+    if (side.relics.includes('relic-choirbell'))
+      for (const c of side.board) c.hp = Math.min(GT.effMaxHp(side, c), c.hp + 1);
+    // Regen: creatures mend at the start of their owner's turn.
+    for (const c of side.board)
+      if (c.kw.includes('Regen') && c.hp < GT.effMaxHp(side, c)) {
+        c.hp = Math.min(GT.effMaxHp(side, c), c.hp + 2);
+        const pos = GT.creaturePos(duel, side, c);
+        GT.floater(duel, pos.x, pos.y - 30, '🌿 +2', '#7dff8a');
+      }
   }
   // Boss phase: King Aurel enrages below half life, once.
   if (side.isAI && duel.foe.boss && side.hp <= side.maxHp / 2 && side.bossPhase === 0) {
@@ -145,7 +174,12 @@ GT.targetNeed = function (card) {
 };
 GT.legalTargets = function (duel, side, need) {
   const foe = GT.other(duel, side);
-  if (need === 'enemy-creature') return foe.board.slice();
+  if (need === 'enemy-creature') {
+    // Ward: enemy spells cannot choose a warded creature while any other
+    // enemy creature can be chosen instead.
+    const unwarded = foe.board.filter(c => !c.kw.includes('Ward'));
+    return unwarded.length ? unwarded : foe.board.slice();
+  }
   if (need === 'friendly-creature') return side.board.slice();
   if (need === 'any-creature') return side.board.concat(foe.board);
   return [];
@@ -321,6 +355,20 @@ GT.applyFx = function (duel, side, card, target) {
         foe.discard.push(lost.id);
         GT.log(duel, '🃏', foe.name.split(' —')[0] + ' discards ' + lost.def.name + '!');
       }
+    } else if (verb === 'rally') {
+      // Rally: every friendly creature gains +A/+H at once.
+      const [a, h] = arg.split('/').map(v => parseInt(v, 10) || 0);
+      for (const c of side.board) { c.buffAtk += a; c.buffHp += h; c.hp += h; }
+      GT.log(duel, '🚩', side.name.split(' —')[0] + ' rallies: creatures gain +' + a + '/+' + h + '!');
+      if (GT.audio) GT.audio.play('spell');
+    } else if (verb === 'siphon') {
+      // Siphon: drain Life from the enemy hero into your own.
+      GT.damageHero(duel, foe, n, 'spell');
+      GT.healHero(duel, side, n);
+      GT.log(duel, '🩸', side.name.split(' —')[0] + ' siphons ' + n + ' Life!');
+    } else if (verb === 'mendall') {
+      for (const c of side.board) c.hp = Math.min(GT.effMaxHp(side, c), c.hp + n);
+      GT.log(duel, '🌿', side.name.split(' —')[0] + ' mends every creature for ' + n + '.');
     } else if (verb === 'revive') {
       const fallen = side.discard.filter(id => GT.CARD_BY_ID[id].type === 'creature');
       if (fallen.length && side.board.length < 5) {
@@ -371,8 +419,20 @@ GT.attack = function (duel, side, attacker, target) {
       if (foe.board[j]) GT.damageCreature(duel, foe, foe.board[j], 1);
     }
   }
-  const targetDied = GT.damageCreature(duel, foe, target, atk, { venom: attacker.kw.includes('Venom') });
+  const hpBefore = target.hp, shieldBefore = target.shieldUp;
+  const venom = attacker.kw.includes('Venom') || side.relics.includes('relic-venomvial');
+  const targetDied = GT.damageCreature(duel, foe, target, atk, { venom });
   if (attacker.kw.includes('Lifedrain')) GT.healHero(duel, side, atk);
+  // Pierce: damage beyond the defender's Health spills onto its hero.
+  if (attacker.kw.includes('Pierce') && targetDied && !shieldBefore && atk > hpBefore) {
+    GT.log(duel, '🗡️', attacker.def.name + ' pierces through for ' + (atk - hpBefore) + '!');
+    GT.damageHero(duel, foe, atk - hpBefore, 'pierce');
+  }
+  // Thorns: attacking a thorned creature wounds the attacker for 2.
+  if (target.kw.includes('Thorns') && side.board.includes(attacker)) {
+    GT.log(duel, '🌵', target.def.name + '’s Thorns wound ' + attacker.def.name + ' for 2.');
+    GT.damageCreature(duel, side, attacker, 2);
+  }
   // The defender strikes back (even if it died — simultaneous combat).
   if (defAtk > 0 && side.board.includes(attacker)) {
     GT.damageCreature(duel, side, attacker, defAtk, { venom: target.kw.includes('Venom') });
