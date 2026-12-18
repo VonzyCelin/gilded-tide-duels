@@ -1,12 +1,14 @@
 // Gilded Tide — Duels of the Sunken Court (Node 22, standard library only).
 //
-// A complete card-duelling game: 48 cards across four suits (Ember, Tide,
-// Thorn, Star), an 8-duelist campaign ladder with rewards, a relic shop and
+// A complete card-duelling game: 56 cards across four suits (Ember, Tide,
+// Thorn, Star) plus Court intrigue, each with its own procedural artwork,
+// an 8-duelist campaign ladder with rewards, a relic shop and
 // a boss with an enrage phase, Quick Duel at three difficulties, a 15-pick
 // Draft mode, a Daily Duel seed, a full Codex, mulligans, targeting, Guard /
-// Swift / Venom / Lifedrain / Shield / Splash / Freeze keywords, fatigue,
-// combat animations with floating damage, synthesized WebAudio, and a Hall
-// of Duels recording wins AND losses. The game itself is the game/ folder:
+// Swift / Venom / Lifedrain / Shield / Splash / Freeze keywords, the
+// Resonance same-suit combo system (chains, suit bonuses, board aura),
+// fatigue, combat animations with floating damage, synthesized WebAudio,
+// and a Hall of Duels recording wins AND losses. The game itself is the game/ folder:
 // plain static files a desktop browser loads offline (game/index.html plus
 // classic scripts, no library, no network, no external fonts).
 //
