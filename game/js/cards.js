@@ -87,6 +87,19 @@ GT.CARDS = [
   C('royal-decree', 'Royal Decree', 'court', 'spell', 4, 0, 0, [], 'energy:2+draw:1', 'rare', 'Gain 2 Energy this turn. Draw a card.', 'Signed in gold. Enforced in steel.'),
   C('treasure-vault', 'Treasure Vault', 'court', 'spell', 1, 0, 0, [], 'energy:1+shield:4', 'common', 'Gain 1 Energy. Your hero gains 4 Shield.', 'The court’s savings account. Guarded by eels.'),
   C('second-wind', 'Second Wind', 'court', 'spell', 3, 0, 0, [], 'revive', 'epic', 'Revive your strongest fallen creature.', 'The court refuses to stay dead.'),
+
+  // ---- v2 expansion: the Resonance Court (8 new cards, 56 total) -------
+  // These eight were added with the Resonance system: same-suit chains in
+  // one turn trigger suit bonuses, and three of a suit on board grant +1
+  // Attack. The new legendaries anchor Ember and Tide resonance decks.
+  C('kiln-golem', 'Kiln Golem', 'ember', 'creature', 4, 3, 6, ['Guard', 'Shield'], '', 'rare', 'Guard, Shield. Its belly is a working furnace.', 'Do not hug. Do not even wave near it.'),
+  C('solar-drake', 'Solar Drake of Ashes', 'ember', 'creature', 8, 8, 7, ['Swift', 'Splash'], 'dmg:2:all-enemy', 'legendary', 'Swift, Splash. Arrival: deal 2 damage to all enemy creatures.', 'It nests in the sun. The sun has filed a complaint.'),
+  C('moonpool-mirror', 'Moonpool Mirror', 'tide', 'spell', 2, 0, 0, [], 'draw:2+shield:3', 'rare', 'Draw 2 cards. Your hero gains 3 Shield.', 'It shows the moon you deserve, not the one you have.'),
+  C('tidal-matriarch', 'Tidal Matriarch', 'tide', 'creature', 8, 7, 9, ['Guard', 'Lifedrain'], 'draw:2+heal:4', 'legendary', 'Guard, Lifedrain. Arrival: draw 2 cards and heal your hero for 4.', 'Every tide in the court asks her permission first.'),
+  C('stag-of-the-hollow', 'Stag of the Hollow', 'thorn', 'creature', 5, 5, 6, ['Guard'], 'summon:thorn-sprout', 'epic', 'Guard. Arrival: summon a Thorn Sprout.', 'Its heart is a lantern. Lost duelists follow it home.'),
+  C('oracle-of-eclipses', 'Oracle of Eclipses', 'star', 'creature', 4, 3, 5, ['Shield'], 'freeze', 'rare', 'Shield. Arrival: Freeze an enemy creature.', 'She predicted this duel. She is being polite about it.'),
+  C('cometfall-salvo', 'Cometfall Salvo', 'star', 'spell', 4, 0, 0, [], 'dmg:3:all-enemy', 'epic', 'Deal 3 damage to all enemy creatures.', 'The court ordered fireworks. The sky over-delivered.'),
+  C('masquerade', 'Masquerade of Knives', 'court', 'spell', 3, 0, 0, [], 'discard:1+draw:2', 'epic', 'The enemy discards a random card. Draw 2 cards.', 'Everyone is smiling. Check your pockets.'),
 ];
 
 GT.CARD_BY_ID = {};
@@ -110,7 +123,7 @@ GT.OPPONENTS = [
   { id: 'marisol', name: 'Marisol Ember', title: 'Duelist of the Hearth', suit: 'ember', hp: 24, skill: 1,
     hue: '#ff7a3c', face: 'flame', taunt: 'Hope you brought water, darling. You’ll need it for the burns.',
     winLine: 'Ha! Finally, someone worth burning.', loseLine: 'Too slow. The fire always wins.',
-    deck: ['ember-sprite','ember-sprite','cinder-imp','cinder-imp','ash-hound','ash-hound','spark-bolt','spark-bolt','kindle','kindle','pyre-knight','pyre-knight','magma-brute','comet-rider','court-spy','gilded-duelist','treasure-vault','royal-decree','firestorm','phoenix-warden'] },
+    deck: ['ember-sprite','ember-sprite','cinder-imp','cinder-imp','ash-hound','ash-hound','spark-bolt','spark-bolt','kindle','kindle','pyre-knight','pyre-knight','magma-brute','kiln-golem','court-spy','gilded-duelist','treasure-vault','royal-decree','firestorm','phoenix-warden','solar-drake'] },
   { id: 'bramble', name: 'Old Bramble', title: 'Gardener of Graves', suit: 'thorn', hp: 26, skill: 1,
     hue: '#5fce62', face: 'elder', taunt: 'Mind the thorns, sprout. They mind you.',
     winLine: 'Hmph. You’d make a fine treant.', loseLine: 'Compost. As expected.',
@@ -118,23 +131,23 @@ GT.OPPONENTS = [
   { id: 'oriel', name: 'Sister Oriel', title: 'Voice of the Dawn', suit: 'star', hp: 28, skill: 2,
     hue: '#ffd94d', face: 'seraph', taunt: 'The light has already judged you. I merely deliver it.',
     winLine: 'The dawn… dims. For now.', loseLine: 'Kneel. The light is merciful.',
-    deck: ['star-acolyte','star-acolyte','dawn-lancer','dawn-lancer','gilded-sentinel','gilded-sentinel','blessing','blessing','starlight-mend','starlight-mend','nova','nova','comet-rider','comet-rider','aegis','grove-keeper','throne-guard','fallen-star','seraph','royal-decree'] },
+    deck: ['star-acolyte','star-acolyte','dawn-lancer','dawn-lancer','gilded-sentinel','gilded-sentinel','blessing','blessing','starlight-mend','starlight-mend','oracle-of-eclipses','nova','nova','comet-rider','cometfall-salvo','aegis','grove-keeper','throne-guard','fallen-star','seraph','royal-decree'] },
   { id: 'vesk', name: 'Captain Vesk', title: 'Admiral of the Drowned Fleet', suit: 'tide', hp: 30, skill: 2,
     hue: '#38b6e8', face: 'captain', taunt: 'My fleet sank once. It learned. Have you?',
     winLine: 'A fine broadside. The fleet salutes you.', loseLine: 'Another wreck for my collection.',
-    deck: ['reef-scout','reef-scout','tidecaller','tidecaller','coral-golem','coral-golem','pearl-oracle','pearl-oracle','frost-lance','frost-lance','undertow','deep-insight','abyss-serpent','abyss-serpent','tide-pearl','sunken-jester','throne-guard','leviathan','royal-decree','second-wind'] },
+    deck: ['reef-scout','reef-scout','tidecaller','tidecaller','coral-golem','coral-golem','pearl-oracle','pearl-oracle','frost-lance','frost-lance','undertow','deep-insight','moonpool-mirror','abyss-serpent','abyss-serpent','tide-pearl','sunken-jester','throne-guard','leviathan','tidal-matriarch','royal-decree','second-wind'] },
   { id: 'jester', name: 'The Sunken Jester', title: 'Fool of the Flooded Throne', suit: 'court', hp: 30, skill: 3,
     hue: '#d8b4fe', face: 'jester', taunt: 'Knock knock. Who’s there? Your funeral. Ha!',
     winLine: 'The punchline… was me all along!', loseLine: 'And the crowd goes mild!',
-    deck: ['court-spy','court-spy','sunken-jester','sunken-jester','gilded-duelist','gilded-duelist','ember-sprite','venom-dancer','dawn-lancer','spark-bolt','frost-lance','undertow','royal-decree','royal-decree','usurper','treasure-vault','treasure-vault','second-wind','fallen-star','comet-rider'] },
+    deck: ['court-spy','court-spy','sunken-jester','sunken-jester','gilded-duelist','gilded-duelist','ember-sprite','venom-dancer','dawn-lancer','spark-bolt','frost-lance','undertow','masquerade','royal-decree','royal-decree','usurper','treasure-vault','treasure-vault','second-wind','fallen-star','comet-rider'] },
   { id: 'rose', name: 'The Rose Queen', title: 'Sovereign of Thorns', suit: 'thorn', hp: 34, skill: 3,
     hue: '#ff6b9d', face: 'queen', taunt: 'You may approach the throne. Bleeding is traditional.',
     winLine: 'Take the crown, then. It bites.', loseLine: 'The garden accepts your tribute.',
-    deck: ['thorn-sprout','thorn-sprout','briar-wolf','grove-keeper','grove-keeper','venom-dancer','venom-dancer','wild-growth','thorn-volley','regrowth','elder-treant','elder-treant','briar-circlet','gilded-sentinel','throne-guard','rose-queen','blessing','nova','second-wind','starlight-mend'] },
+    deck: ['thorn-sprout','thorn-sprout','briar-wolf','grove-keeper','grove-keeper','venom-dancer','venom-dancer','wild-growth','thorn-volley','regrowth','stag-of-the-hollow','elder-treant','elder-treant','briar-circlet','gilded-sentinel','throne-guard','rose-queen','blessing','nova','second-wind','starlight-mend'] },
   { id: 'usurper-king', name: 'King Aurel, the Usurper', title: 'Tyrant of the Sunken Court', suit: 'court', hp: 40, skill: 4, boss: true,
     hue: '#ffb02e', face: 'king', taunt: 'I drowned a kingdom to keep this throne. What is one more duelist?',
     winLine: 'The tide… takes… everything…', loseLine: 'The court endures. You do not.',
-    deck: ['ember-sprite','court-spy','cinder-imp','dawn-lancer','pyre-knight','gilded-duelist','comet-rider','magma-brute','gilded-sentinel','throne-guard','usurper','usurper','firestorm','nova','fallen-star','phoenix-warden','seraph','leviathan','royal-decree','second-wind'] },
+    deck: ['ember-sprite','court-spy','cinder-imp','dawn-lancer','pyre-knight','gilded-duelist','comet-rider','magma-brute','kiln-golem','gilded-sentinel','throne-guard','usurper','usurper','firestorm','cometfall-salvo','masquerade','nova','fallen-star','phoenix-warden','solar-drake','seraph','leviathan','tidal-matriarch','royal-decree','second-wind'] },
 ];
 
 // Relics offered as campaign rewards / shop stock (persistent duel effects).
@@ -158,8 +171,8 @@ GT.STARTER_DECK = [
   'court-spy','gilded-duelist','treasure-vault','pyre-knight',
 ];
 
-// A balanced 24-card deck for Quick Duel / Daily Duel.
-GT.QUICK_DECK = GT.STARTER_DECK.concat(['pearl-oracle', 'venom-dancer', 'gilded-sentinel', 'nova']);
+// A balanced 26-card deck for Quick Duel / Daily Duel (incl. v2 cards).
+GT.QUICK_DECK = GT.STARTER_DECK.concat(['pearl-oracle', 'venom-dancer', 'gilded-sentinel', 'nova', 'kiln-golem', 'oracle-of-eclipses']);
 
 // Keyword explanations for the Codex / How to Play.
 GT.KEYWORDS = [
@@ -171,4 +184,5 @@ GT.KEYWORDS = [
   ['Splash', 'Also wounds the creatures beside its target for 1.'],
   ['Freeze', 'A frozen creature skips its next attack.'],
   ['Fatigue', 'Drawing from an empty deck wounds your hero, worse each time.'],
+  ['Resonance', 'Play 2+ cards of one suit in a turn for a suit bonus; 3 of a suit on board grants +1 Attack. Court is wild.'],
 ];

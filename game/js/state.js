@@ -83,6 +83,10 @@ GT.makeSide = function (opts) {
     deck: opts.deck.slice(), hand: [], board: [], discard: [],
     relics: (opts.relics || []).slice(), fatigue: 0,
     bossPhase: 0, taunt: opts.taunt || '',
+    // Resonance chain for the current turn: {suit, count} — playing a
+    // second (then third) card of the same suit in one turn triggers the
+    // suit bonus in engine.js. Court cards are wild and keep the chain.
+    resonance: { suit: null, count: 0, triggers: 0 },
   };
 };
 
@@ -110,7 +114,7 @@ GT.newDuel = function (opts) {
     selected: null,        // {kind:'hand'|'board', uid}
     targeting: null,       // {cardUid, fx, need:'enemy-creature'|'any-creature'|'friendly'}
     hoverUid: null, aiBusy: false, over: false, winner: null,
-    stats: { damageDealt: 0, cardsPlayed: 0, creaturesSlain: 0 },
+    stats: { damageDealt: 0, cardsPlayed: 0, creaturesSlain: 0, resonance: 0 },
     startedAt: Date.now(),
   };
   GT.log(duel, '⚔️', foe.name + ' accepts your challenge!');
@@ -149,10 +153,34 @@ GT.drawCard = function (duel, side, silent) {
 GT.other = function (duel, side) { return side === duel.player ? duel.enemy : duel.player; };
 GT.sideOf = function (duel, key) { return key === 'player' ? duel.player : duel.enemy; };
 
-// Effective attack including relic auras (Crown of Cinders +1).
+// ---- Resonance: board suit counts + aura --------------------------------
+// Three or more creatures of one suit on your board resonate together:
+// each of them has +1 Attack (shown with a ♪ ring on the duel screen).
+GT.boardSuitCounts = function (side) {
+  const counts = { ember: 0, tide: 0, thorn: 0, star: 0, court: 0 };
+  for (const c of side.board) counts[c.def.suit]++;
+  return counts;
+};
+GT.resonantSuits = function (side) {
+  const counts = GT.boardSuitCounts(side);
+  return Object.keys(counts).filter(suit => counts[suit] >= 3);
+};
+GT.isResonant = function (side, creature) {
+  return GT.boardSuitCounts(side)[creature.def.suit] >= 3;
+};
+// Would playing this card continue the side's current Resonance chain?
+GT.wouldResonate = function (side, card) {
+  const chain = side.resonance;
+  if (!chain || chain.count === 0) return false;
+  return card.def.suit === 'court' || card.def.suit === chain.suit;
+};
+
+// Effective attack including relic auras (Crown of Cinders +1) and the
+// Resonance board aura (+1 for a suit with 3+ creatures on board).
 GT.effAtk = function (duel, side, creature) {
   let atk = creature.atk + creature.buffAtk;
   if (side.relics.includes('relic-ember') || side.relics.includes('ember-crown')) atk += 1;
+  if (GT.isResonant(side, creature)) atk += 1;
   return Math.max(0, atk);
 };
 GT.effMaxHp = function (side, creature) {

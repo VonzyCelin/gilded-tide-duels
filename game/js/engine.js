@@ -98,6 +98,7 @@ GT.banner = function (duel, title, sub) {
 GT.startTurn = function (duel, side, first) {
   duel.active = side === duel.player ? 'player' : 'enemy';
   if (side === duel.player && !first) duel.turn++;
+  side.resonance = { suit: null, count: 0, triggers: side.resonance ? side.resonance.triggers : 0 };
   side.maxEnergy = Math.min(10, side.maxEnergy + 1 + (first && side.relics.includes('relic-vault') ? 1 : 0));
   side.energy = side.maxEnergy;
   for (const c of side.board) { c.sick = false; c.attacked = false; }
@@ -188,8 +189,80 @@ GT.playCard = function (duel, side, card, target) {
     GT.burst(duel, pos.x, pos.y, GT.SUITS[card.def.suit].color, 20);
   }
   if (card.def.fx && card.def.type !== 'relic') GT.applyFx(duel, side, card, target);
+  GT.applyResonance(duel, side, card);
   GT.checkEnd(duel);
   return null;
+};
+
+// ---- Resonance ---------------------------------------------------------------
+// The court's new music (v2): within one turn, playing a 2nd card of the
+// same suit triggers Resonance II and a 3rd (or more) Resonance III+, each
+// with a suit-flavoured bonus. Court cards are wild: they continue any
+// chain without changing its suit, and a Court card played first starts no
+// chain. A creature played into Resonance also arrives with +1/+1.
+//   Ember  II: 1 damage to the enemy hero      III+: 2 damage
+//   Tide   II: draw a card                     III+: draw + 2 Shield
+//   Thorn  II: heal your hero for 2            III+: your creatures +1/+1
+//   Star   II: gain 3 Shield                   III+: heal 3 + 2 Shield
+//   Court (wild, chain suit unset): draw a card at II, +2 Shield at III+
+// Separately, 3+ creatures of one suit on board resonate for +1 Attack
+// (see GT.effAtk in state.js). The chain resets at the start of your turn.
+GT.applyResonance = function (duel, side, card) {
+  if (duel.over) return;
+  const chain = side.resonance;
+  const suit = card.def.suit;
+  if (suit === 'court') {
+    if (chain.count === 0) return;               // wild with nothing to echo
+    chain.count++;
+  } else if (chain.suit === suit) {
+    chain.count++;
+  } else {
+    chain.suit = suit; chain.count = 1;         // a new chain begins
+    return;
+  }
+  if (chain.count < 2) return;
+  chain.triggers++;
+  if (side === duel.player) duel.stats.resonance = (duel.stats.resonance || 0) + 1;
+  const tier = chain.count >= 3 ? 3 : 2;
+  const echoSuit = chain.suit || 'court';
+  const suitDef = GT.SUITS[echoSuit];
+  const foe = GT.other(duel, side);
+  const who = side.name.split(' —')[0];
+  let what = '';
+  if (echoSuit === 'ember') {
+    const n = tier >= 3 ? 2 : 1;
+    what = 'deals ' + n + ' damage to ' + foe.name.split(' —')[0];
+    GT.damageHero(duel, foe, n, 'resonance');
+  } else if (echoSuit === 'tide') {
+    GT.drawCard(duel, side);
+    what = 'draws a card';
+    if (tier >= 3) { side.shield += 2; what += ' and gains 2 Shield'; }
+  } else if (echoSuit === 'thorn') {
+    if (tier >= 3) {
+      for (const c of side.board) { c.buffAtk += 1; c.buffHp += 1; c.hp += 1; }
+      what = 'gives their creatures +1/+1';
+    } else {
+      GT.healHero(duel, side, 2);
+      what = 'heals for 2';
+    }
+  } else if (echoSuit === 'star') {
+    if (tier >= 3) { GT.healHero(duel, side, 3); side.shield += 2; what = 'heals for 3 and gains 2 Shield'; }
+    else { side.shield += 3; what = 'gains 3 Shield'; }
+  } else { // court wild echo
+    if (tier >= 3) { side.shield += 2; what = 'gains 2 Shield'; }
+    else { GT.drawCard(duel, side); what = 'draws a card'; }
+  }
+  // A creature played into Resonance arrives humming: +1/+1.
+  if (card.def.type === 'creature' && side.board.includes(card)) {
+    card.buffAtk += 1; card.buffHp += 1; card.hp += 1;
+    what += '; ' + card.def.name + ' arrives +1/+1';
+  }
+  GT.log(duel, '♪', 'RESONANCE ' + (tier >= 3 ? 'III' : 'II') + ' ' + suitDef.icon + ' ' + suitDef.name +
+    ' — ' + who + ' ' + what + '!');
+  const pos = side === duel.player ? GT.POS.playerHero : GT.POS.enemyHero;
+  GT.floater(duel, pos.x, pos.y - 84, '♪ RESONANCE ' + suitDef.icon, suitDef.color, true);
+  GT.burst(duel, pos.x, pos.y, suitDef.color, 22);
+  if (GT.audio) GT.audio.play('spell');
 };
 
 // Interpret a card's fx script: parts joined with '+'.

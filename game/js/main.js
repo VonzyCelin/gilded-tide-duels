@@ -403,8 +403,8 @@ function stageShot(name) {
   if (name === 'draft') {
     G.draft = {
       seed: 424242,
-      picked: ['ember-sprite', 'thorn-sprout', 'reef-scout', 'pyre-knight', 'pearl-oracle', 'gilded-sentinel', 'nova'],
-      choices: ['phoenix-warden', 'leviathan', 'rose-queen'],
+      picked: ['ember-sprite', 'cinder-imp', 'kiln-golem', 'pyre-knight', 'ash-hound', 'kindle', 'spark-bolt'],
+      choices: ['solar-drake', 'tidal-matriarch', 'rose-queen'],
     };
     G.screen = 'draft';
     return;
@@ -427,15 +427,19 @@ function stageShot(name) {
     side.board.push(c);
     return c;
   };
-  put(E, 'grove-keeper');                       // Guard — must be attacked
+  // Enemy board: four Thorn creatures — their ♪ board aura (+1 ATK) is live.
+  put(E, 'grove-keeper');                       // Guard — the legal TARGET
   put(E, 'venom-dancer', { hp: 2 });
   put(E, 'elder-treant', { hp: 7 });
   put(E, 'briar-wolf');
+  // Player board: Ember pair (chain in progress) + lancer + stag.
   put(P, 'pyre-knight');
-  put(P, 'coral-golem', { hp: 5 });
+  put(P, 'solar-drake', { hp: 6 });             // new v2 legendary
   const attacker = put(P, 'dawn-lancer');       // selected, ready, Swift+Shield
-  put(P, 'star-acolyte');
-  P.hand = ['phoenix-warden', 'frost-lance', 'venom-dancer', 'gilded-sentinel', 'deep-insight', 'kindle']
+  put(P, 'stag-of-the-hollow', { hp: 5 });      // new v2 epic
+  // Hand: both new legendaries' sibling + a Kindle that would trigger
+  // Ember Resonance III right now (♪ badge + suit glow).
+  P.hand = ['tidal-matriarch', 'frost-lance', 'oracle-of-eclipses', 'kindle', 'cometfall-salvo', 'masquerade']
     .map(id => GT.instantiate(id));
   E.hand = ['rose-queen', 'thorn-volley', 'regrowth', 'wild-growth', 'briar-circlet']
     .map(id => GT.instantiate(id));
@@ -443,17 +447,21 @@ function stageShot(name) {
   P.deck = P.deck.slice(0, 11); P.discard = ['spark-bolt', 'ember-sprite', 'court-spy'];
   E.deck = E.deck.slice(0, 13); E.discard = ['thorn-sprout', 'briar-wolf'];
   duel.selected = { kind: 'board', uid: attacker.uid };
+  // Resonance state: two Ember cards already played this turn (Pyre Knight
+  // + Solar Drake), so the meter shows 🔥🔥 and Kindle glows as the trigger.
+  P.resonance = { suit: 'ember', count: 2, triggers: 2 };
+  E.resonance = { suit: 'thorn', count: 1, triggers: 1 };
+  duel.stats.resonance = 2;
   duel.log = [
     { icon: '⚔️', text: 'The Rose Queen accepts your challenge!' },
-    { icon: '🌿', text: 'The Rose Queen plays Grove Keeper (3⚡).' },
-    { icon: '🔥', text: 'You play Pyre Knight (4⚡).' },
-    { icon: '💥', text: 'Pyre Knight deals 2 to Venom Dancer.' },
-    { icon: '⚔️', text: 'Coral Golem strikes the Rose Queen for 3!' },
-    { icon: '♥', text: 'Rose Queen at 17 Life. Guard blocks the way!' },
-    { icon: '✨', text: 'Crown of Cinders: your creatures +1 Attack.' },
-    { icon: '▶', text: 'Your turn — Dawn Lancer is ready to strike!' },
+    { icon: '🌿', text: 'Rose Queen plays Elder Treant (7⚡), heals 5.' },
+    { icon: '🔥', text: 'You play Pyre Knight (4⚡) — 2 to Venom Dancer.' },
+    { icon: '🐉', text: 'Solar Drake of Ashes arrives! 2 to all her creatures.' },
+    { icon: '♪', text: 'RESONANCE II 🔥 Ember — deals 1 damage to the Rose Queen!' },
+    { icon: '♥', text: 'Rose Queen at 17 Life. Her Thorn board resonates +1 ATK!' },
+    { icon: '▶', text: 'Your turn — Dawn Lancer ready; Kindle triggers Resonance III!' },
   ];
-  duel.banner = { title: 'YOUR TURN', sub: 'Turn 6 — Energy 6/8 · Dawn Lancer ready ⚔', t: 0.6 };
+  duel.banner = { title: 'YOUR TURN', sub: 'Turn 6 — Energy 6/8 · ♪ Ember Resonance ×2 · Dawn Lancer ready ⚔', t: 0.6 };
   G.duel = duel;
   G.screen = 'duel';
 }

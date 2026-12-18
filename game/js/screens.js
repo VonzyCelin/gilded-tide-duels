@@ -20,7 +20,7 @@ function fanOfCards(G, cx, cy, ids, scale) {
 GT.drawTitle = function (G, t) {
   const ctx = G.ctx;
   // hero fan behind the title
-  fanOfCards(G, 640, 300, ['phoenix-warden', 'leviathan', 'rose-queen', 'seraph', 'usurper'], 1.06);
+  fanOfCards(G, 640, 310, ['solar-drake', 'tidal-matriarch', 'rose-queen', 'seraph', 'phoenix-warden'], 1.06);
   ctx.save();
   ctx.fillStyle = 'rgba(4,20,32,0.45)'; ctx.fillRect(0, 0, GT.W, 236);
   GT.text(ctx, '✦  THE SUNKEN COURT PRESENTS  ✦', 640, 44, 17, '#a8d4e8', 'center', 800, 'Arial, sans-serif');
@@ -28,7 +28,7 @@ GT.drawTitle = function (G, t) {
   GT.text(ctx, 'GILDED TIDE', 640, 108, 92, '#ffd94d', 'center', 900);
   ctx.shadowBlur = 0;
   GT.text(ctx, '— Duels of the Sunken Court —', 640, 172, 34, '#fff7dd', 'center', 700);
-  GT.text(ctx, 'A 48-card duelling game of Ember 🔥 · Tide 🌊 · Thorn 🌿 · Star ✦', 640, 208, 17, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
+  GT.text(ctx, 'A 56-card duelling game of Ember 🔥 · Tide 🌊 · Thorn 🌿 · Star ✦ — now with ♪ Resonance combos', 640, 208, 17, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
   ctx.restore();
 
   const bx = 440, bw = 400;
@@ -94,7 +94,7 @@ GT.drawCampaign = function (G, t) {
 GT.drawQuick = function (G) {
   const ctx = G.ctx;
   GT.text(ctx, '🃏 QUICK DUEL', 640, 70, 46, '#ffd94d', 'center', 900);
-  GT.text(ctx, 'Pick a rival and a difficulty. Your 24-card court deck against theirs.', 640, 112, 17, '#bfe3f2', 'center', 600, 'Arial, sans-serif');
+  GT.text(ctx, 'Pick a rival and a difficulty. Your 26-card court deck against theirs.', 640, 112, 17, '#bfe3f2', 'center', 600, 'Arial, sans-serif');
   GT.OPPONENTS.forEach((foe, i) => {
     const x = 76 + (i % 4) * 292, y = 150 + Math.floor(i / 4) * 196;
     const selected = G.quickFoe === i;
@@ -145,7 +145,11 @@ GT.drawDraft = function (G) {
     GT.text(ctx, cost === 7 ? '7+' : String(cost), bx + 11, py + 132, 13, '#bfe3f2', 'center', 800, 'Arial, sans-serif');
     if (n) GT.text(ctx, String(n), bx + 11, py + 108 - bh, 13, '#fff', 'center', 900, 'Arial, sans-serif');
   });
-  GT.text(ctx, 'Energy curve', px + pw / 2, py + 152, 13, '#a8d4e8', 'center', 700, 'Arial, sans-serif');
+  const suitCounts = { ember: 0, tide: 0, thorn: 0, star: 0, court: 0 };
+  for (const id of draft.picked) suitCounts[GT.CARD_BY_ID[id].suit]++;
+  GT.text(ctx, 'Energy curve   ♪ ' + ['ember', 'tide', 'thorn', 'star', 'court']
+    .map(s => GT.SUITS[s].icon + suitCounts[s]).join('  '),
+    px + pw / 2, py + 154, 14, '#ffe9a0', 'center', 800, 'Arial, sans-serif');
   // picked list (two columns of suit dots + names)
   const sorted = draft.picked.slice().sort((a, b) => GT.CARD_BY_ID[a].cost - GT.CARD_BY_ID[b].cost);
   sorted.slice(0, 15).forEach((id, i) => {
@@ -159,14 +163,14 @@ GT.drawDraft = function (G) {
   GT.drawPortrait(ctx, px + 40, py + ph - 26, 20, foe.face, foe.hue);
   GT.text(ctx, 'Next rival: ' + foe.name + ' ♥' + foe.hp, px + 70, py + ph - 26, 14, '#fff7dd', 'left', 800, 'Arial, sans-serif');
   GT.button(G, 36, 640, 200, 52, '← Title', 'goto-title', { size: 18 });
-  GT.text(ctx, 'Tip: take a curve — cheap cards early, one huge legend late. Guard + removal wins drafts.', 640, 668, 15, '#a8d4e8', 'center', 600, 'Arial, sans-serif');
+  GT.text(ctx, '♪ Resonance tip: draft one suit deep — 2+ same-suit cards a turn trigger bonuses, 3 on board grant +1 ATK.', 612, 668, 15, '#ffe9a0', 'center', 800, 'Arial, sans-serif');
 };
 
 // ---- Codex ------------------------------------------------------------------------------
 GT.drawCodex = function (G) {
   const ctx = G.ctx;
   GT.text(ctx, '📖 CODEX OF THE FOUR SUITS', 640, 44, 38, '#ffd94d', 'center', 900);
-  const filters = [['all', 'All 48'], ['ember', '🔥 Ember'], ['tide', '🌊 Tide'], ['thorn', '🌿 Thorn'], ['star', '✦ Star'], ['court', '👑 Court']];
+  const filters = [['all', 'All 56'], ['ember', '🔥 Ember'], ['tide', '🌊 Tide'], ['thorn', '🌿 Thorn'], ['star', '✦ Star'], ['court', '👑 Court']];
   filters.forEach(([id, label], i) => {
     GT.button(G, 196 + i * 152, 72, 140, 42, label, 'codex-filter', { primary: G.codexFilter === id, size: 16, data: id });
   });
@@ -195,17 +199,18 @@ GT.drawHelp = function (G) {
     ['🃏 Play', 'Click a glowing hand card (or press 1–8). Creatures join your board (max 5); spells strike at once; relics empower you all duel.'],
     ['⚔️ Attack', 'Click a READY creature, then a glowing enemy — or the enemy hero. Creatures fight back. 🛡️ Guard creatures must be attacked first.'],
     ['💤 Sickness', 'New creatures wait a turn — unless they have Swift. Frozen ❄ creatures skip an attack.'],
+    ['♪ Resonance', 'Play 2+ cards of one suit in a turn for a suit bonus (🔥 burn, 🌊 draw, 🌿 heal/grow, ✦ shield); a 3rd is stronger, creatures arrive +1/+1, Court is wild. 3 of a suit on board = +1 Attack aura.'],
     ['🌊 Fatigue', 'Drawing from an empty deck wounds you, worse each time. Finish the duel!'],
   ];
   lines.forEach(([head, body], i) => {
-    const y = 128 + i * 52;
-    GT.text(ctx, head, 240, y, 19, '#ffd94d', 'left', 900, 'Arial, sans-serif');
-    ctx.font = '600 16.5px Arial, sans-serif'; ctx.fillStyle = '#eaf6ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    GT.wrap(ctx, body, 392, y - 8, 660, 21, 2);
+    const y = 122 + i * 44;
+    GT.text(ctx, head, 240, y, 18, '#ffd94d', 'left', 900, 'Arial, sans-serif');
+    ctx.font = '600 15.5px Arial, sans-serif'; ctx.fillStyle = '#eaf6ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    GT.wrap(ctx, body, 392, y - 8, 660, 19, 2);
   });
-  GT.text(ctx, 'KEYWORDS', 640, 452, 20, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
+  GT.text(ctx, 'KEYWORDS', 640, 442, 20, '#ffe9a0', 'center', 900, 'Arial, sans-serif');
   GT.KEYWORDS.forEach(([kw, desc], i) => {
-    const x = 240 + (i % 2) * 440, y = 484 + Math.floor(i / 2) * 34;
+    const x = 240 + (i % 2) * 440, y = 470 + Math.floor(i / 2) * 31;
     GT.text(ctx, kw, x, y, 16, '#7dff8a', 'left', 900, 'Arial, sans-serif');
     ctx.font = '600 13.5px Arial, sans-serif'; ctx.fillStyle = '#d8ecf6'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     GT.wrap(ctx, desc, x + 104, y - 6, 320, 16, 2);

@@ -5,14 +5,19 @@
 var GT = window.GT;
 GT.W = 1280; GT.H = 720;
 // Anchor points the engine uses for floating text / bursts.
-GT.POS = { enemyHero: { x: 92, y: 54 }, playerHero: { x: 92, y: 612 } };
+GT.POS = { enemyHero: { x: 168, y: 56 }, playerHero: { x: 168, y: 594 } };
 
+// Board geometry (v2 layout): rows are centred at x=660 between the hero
+// plates (left) and the combat log (right), with clear air above/below so
+// TARGET labels, the turn banner and the hand never cover a card.
+GT.BOARD = { cx: 660, enemyY: 190, playerY: 386, w: 110, h: 132, gap: 14 };
 GT.creaturePos = function (duel, side, creature) {
   const board = side.board;
   const i = Math.max(0, board.indexOf(creature));
-  const w = 106, gap = 16, total = board.length * w + (board.length - 1) * gap;
-  const x = 600 - total / 2 + i * (w + gap) + w / 2;
-  return { x, y: side === duel.enemy ? 186 : 392 };
+  const w = GT.BOARD.w, gap = GT.BOARD.gap;
+  const total = board.length * w + (board.length - 1) * gap;
+  const x = GT.BOARD.cx - total / 2 + i * (w + gap) + w / 2;
+  return { x, y: side === duel.enemy ? GT.BOARD.enemyY : GT.BOARD.playerY };
 };
 
 // ---- small drawing helpers -------------------------------------------------
@@ -195,40 +200,12 @@ function artScene(ctx, x, y, w, h, def) {
     }
   }
 
-  // central silhouette by type
-  const cx = x + w / 2, cy = y + h * 0.56, s = w * 0.30;
-  ctx.fillStyle = 'rgba(4,18,28,0.88)';
-  ctx.strokeStyle = suit.pale; ctx.lineWidth = 2;
-  if (def.type === 'creature') {
-    // a proud beast/knight silhouette: body, head, horns/wings by hash
-    ctx.beginPath();
-    ctx.moveTo(cx - s * 0.62, cy + s * 0.85);
-    ctx.quadraticCurveTo(cx - s * 0.72, cy - s * 0.1, cx - s * 0.34, cy - s * 0.42);
-    ctx.lineTo(cx - s * 0.3, cy - s * 0.95);           // left horn/ear
-    ctx.lineTo(cx - s * 0.08, cy - s * 0.62);
-    ctx.lineTo(cx + s * 0.08, cy - s * 0.62);
-    ctx.lineTo(cx + s * 0.3, cy - s * 0.95);           // right horn/ear
-    ctx.lineTo(cx + s * 0.34, cy - s * 0.42);
-    ctx.quadraticCurveTo(cx + s * 0.72, cy - s * 0.1, cx + s * 0.62, cy + s * 0.85);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    // glowing eyes
-    ctx.fillStyle = suit.color;
-    ctx.beginPath(); ctx.arc(cx - s * 0.18, cy - s * 0.34, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(cx + s * 0.18, cy - s * 0.34, 3, 0, Math.PI * 2); ctx.fill();
-    // chest sigil
-    GT.text(ctx, suit.glyph, cx, cy + s * 0.34, s * 0.52, suit.pale);
-  } else if (def.type === 'spell') {
-    ctx.beginPath(); ctx.arc(cx, cy, s * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    GT.text(ctx, suit.icon, cx, cy + 2, s * 0.95, '#fff');
-  } else { // relic: a crown / gem
-    ctx.beginPath();
-    ctx.moveTo(cx - s * 0.7, cy + s * 0.5); ctx.lineTo(cx - s * 0.7, cy - s * 0.35);
-    ctx.lineTo(cx - s * 0.32, cy + s * 0.05); ctx.lineTo(cx, cy - s * 0.72);
-    ctx.lineTo(cx + s * 0.32, cy + s * 0.05); ctx.lineTo(cx + s * 0.7, cy - s * 0.35);
-    ctx.lineTo(cx + s * 0.7, cy + s * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = suit.color;
-    ctx.beginPath(); ctx.arc(cx, cy + s * 0.22, 5, 0, Math.PI * 2); ctx.fill();
-  }
+  // Central motif: every card has its own hand-drawn vector figure in
+  // art.js (phoenix, leviathan, wolf, golem, dancer, treant, sentinel…),
+  // painted over this suit scene. Fallback keeps the card readable if
+  // art.js ever fails to load.
+  if (GT.paintCardMotif) GT.paintCardMotif(ctx, x, y, w, h, def);
+  else GT.text(ctx, suit.icon, x + w / 2, y + h * 0.56, w * 0.4, '#ffffff');
   ctx.restore();
 }
 
@@ -242,23 +219,48 @@ GT.paintCard = function (ctx, x, y, w, h, card, opts) {
   ctx.save();
   if (opts.hover) { ctx.translate(0, -10); }
   // shadow + glow
-  ctx.shadowColor = opts.glow ? 'rgba(255,217,77,0.95)' : 'rgba(0,0,0,0.55)';
-  ctx.shadowBlur = opts.glow ? 26 : 10; ctx.shadowOffsetY = 5;
+  ctx.shadowColor = opts.glow ? 'rgba(255,217,77,0.95)'
+    : (opts.resonance ? suit.color : 'rgba(0,0,0,0.55)');
+  ctx.shadowBlur = opts.glow ? 26 : (opts.resonance ? 20 : 10); ctx.shadowOffsetY = 5;
   GT.rr(ctx, x, y, w, h, 10);
   const frame = ctx.createLinearGradient(x, y, x, y + h);
   frame.addColorStop(0, shade(suit.deep, 58)); frame.addColorStop(0.5, suit.deep); frame.addColorStop(1, shade(suit.deep, -18));
   ctx.fillStyle = frame; ctx.fill();
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.lineWidth = opts.selected ? 4 : 2.4;
-  ctx.strokeStyle = opts.selected ? '#ffe97a' : (opts.playable ? '#7dff8a' : '#d4af37');
+  ctx.strokeStyle = opts.selected ? '#ffe97a'
+    : (opts.resonance ? suit.color : (opts.playable ? '#7dff8a' : '#d4af37'));
   ctx.stroke();
+  // Rarity frame: legendaries wear a double gold border with corner gems,
+  // epics a violet border — rarity reads before the name does.
+  if (!opts.faceDown && def.rarity === 'legendary') {
+    GT.rr(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 9);
+    ctx.lineWidth = 2; ctx.strokeStyle = '#ffb02e'; ctx.stroke();
+    for (const [gx, gy] of [[x + 3, y + 3], [x + w - 3, y + 3], [x + 3, y + h - 3], [x + w - 3, y + h - 3]]) {
+      ctx.save(); ctx.translate(gx, gy); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#ffe08a'; ctx.fillRect(-4, -4, 8, 8);
+      ctx.strokeStyle = '#8a6a10'; ctx.lineWidth = 1; ctx.strokeRect(-4, -4, 8, 8);
+      ctx.restore();
+    }
+  } else if (!opts.faceDown && def.rarity === 'epic') {
+    GT.rr(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 9);
+    ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(192,123,255,0.9)'; ctx.stroke();
+  }
+  if (opts.resonance) {
+    // ♪ badge: playing this card triggers Resonance right now. Inset from
+    // the corner so a neighbouring hand card cannot cover it.
+    ctx.beginPath(); ctx.arc(x + w - 17, y + 20, 13, 0, Math.PI * 2);
+    ctx.fillStyle = suit.color; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = '#fff7dd'; ctx.stroke();
+    GT.text(ctx, '♪', x + w - 17, y + 21, 17, '#10222e', 'center', 900, 'Arial, sans-serif');
+  }
   GT.rr(ctx, x + 4, y + 4, w - 8, h - 8, 8);
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,233,160,0.5)'; ctx.stroke();
 
   if (opts.faceDown) {
     artScene(ctx, x + 8, y + 8, w - 16, h - 16, { id: 'card-back', suit: 'court', type: 'relic' });
     GT.text(ctx, '♛', x + w / 2, y + h / 2, w * 0.44, '#ffd94d');
-    GT.text(ctx, 'GILDED TIDE', x + w / 2, y + h - 16, Math.max(9, w * 0.11), '#ffe9a0');
+    if (w >= 72) GT.text(ctx, 'GILDED TIDE', x + w / 2, y + h - 16, w * 0.11, '#ffe9a0');
     ctx.restore(); return;
   }
 
@@ -301,10 +303,15 @@ GT.paintCard = function (ctx, x, y, w, h, card, opts) {
   ctx.fillStyle = '#23303a';
   ctx.font = '600 ' + (compact ? 10.5 : 11.5) + 'px Arial, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  GT.wrap(ctx, def.text, x + w / 2, textY + 5, w - 22, compact ? 13 : 14.5, compact ? 3 : 4);
+  const ruleLines = GT.wrap(ctx, def.text, x + w / 2, textY + 5, w - 22, compact ? 13 : 14.5, compact ? 3 : 4);
   if (!compact && def.flavour) {
-    ctx.font = 'italic 9.5px Georgia, serif'; ctx.fillStyle = '#7a6a4a';
-    GT.wrap(ctx, '“' + def.flavour + '”', x + w / 2, y + h - 34, w - 22, 11, 2);
+    // Flavour sits below the rules text, only when it fits without
+    // colliding with the ATK/HP badges.
+    const flavourY = textY + 8 + ruleLines * 14.5;
+    if (flavourY + 22 < y + h - 16) {
+      ctx.font = 'italic 9.5px Georgia, serif'; ctx.fillStyle = '#7a6a4a';
+      GT.wrap(ctx, '“' + def.flavour + '”', x + w / 2, flavourY, w - 22, 11, 2);
+    }
   }
 
   // rarity gem
@@ -331,6 +338,18 @@ GT.paintCard = function (ctx, x, y, w, h, card, opts) {
       ctx.fillStyle = 'rgba(6,20,30,0.45)'; GT.rr(ctx, x, y, w, h, 10); ctx.fill();
     }
   }
+  if (opts.resonant) {
+    // Board Resonance aura (3+ of a suit): suit-coloured ring + ♪ tag.
+    ctx.save();
+    ctx.lineWidth = 3; ctx.strokeStyle = suit.color;
+    ctx.shadowColor = suit.color; ctx.shadowBlur = 12;
+    GT.rr(ctx, x - 2, y - 2, w + 4, h + 4, 12); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = suit.color;
+    GT.rr(ctx, x + w / 2 - 30, y - 11, 60, 17, 8); ctx.fill();
+    GT.text(ctx, '♪ +1 ATK', x + w / 2, y - 2.5, 10.5, '#10222e', 'center', 900, 'Arial, sans-serif');
+    ctx.restore();
+  }
   if (opts.dim) { ctx.fillStyle = 'rgba(4,14,22,0.55)'; GT.rr(ctx, x, y, w, h, 10); ctx.fill(); }
   if (opts.mulliganMark) {
     ctx.fillStyle = 'rgba(217,43,43,0.35)'; GT.rr(ctx, x, y, w, h, 10); ctx.fill();
@@ -345,7 +364,19 @@ function badge(ctx, x, y, r, color, icon, value, textColor) {
   g.addColorStop(0, shade(color, 60)); g.addColorStop(1, shade(color, -40));
   ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 2.4; ctx.strokeStyle = '#ffe9a0'; ctx.stroke();
-  GT.text(ctx, icon, x - r * 0.42, y + 1, r * 0.72, 'rgba(255,255,255,0.9)');
+  if (icon === '⚔') {
+    // Crossed swords drawn by hand (the ⚔ glyph is missing in some fonts).
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    const sx = x - r * 0.42, sy = y;
+    ctx.beginPath();
+    ctx.moveTo(sx - r * 0.28, sy + r * 0.34); ctx.lineTo(sx + r * 0.28, sy - r * 0.38);
+    ctx.moveTo(sx + r * 0.28, sy + r * 0.34); ctx.lineTo(sx - r * 0.28, sy - r * 0.38);
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    GT.text(ctx, icon, x - r * 0.42, y + 1, r * 0.72, 'rgba(255,255,255,0.9)');
+  }
   GT.text(ctx, String(value), x + r * 0.34, y + 1, r * 1.15, textColor, 'center', 900, 'Arial, sans-serif');
   ctx.restore();
 }
@@ -586,14 +617,17 @@ GT.drawEffects = function (G, dt) {
     else {
       const alpha = t < 0.18 ? t / 0.18 : (t > 1.45 ? (1.9 - t) / 0.45 : 1);
       ctx.save(); ctx.globalAlpha = alpha;
-      const y = 292;
-      const g = ctx.createLinearGradient(240, y, 1040, y);
-      g.addColorStop(0, 'rgba(6,30,44,0)'); g.addColorStop(0.18, 'rgba(6,30,44,0.98)');
-      g.addColorStop(0.82, 'rgba(6,30,44,0.98)'); g.addColorStop(1, 'rgba(6,30,44,0)');
-      ctx.fillStyle = g; ctx.fillRect(240, y - 42, 800, 84);
-      ctx.fillStyle = '#d4af37'; ctx.fillRect(340, y - 42, 600, 2.5); ctx.fillRect(340, y + 40, 600, 2.5);
-      GT.text(ctx, duel.banner.title, 640, y - 12, 36, '#ffe9a0', 'center', 900);
-      if (duel.banner.sub) GT.text(ctx, duel.banner.sub, 640, y + 22, 16, '#bfe3f2', 'center', 600, 'Arial, sans-serif');
+      // Compact banner living in the middle strip between the two board
+      // rows (enemy cards end ~256, player cards start ~320): it announces
+      // the turn without ever covering a card.
+      const y = 288, x0 = 330, bw = 660;
+      GT.rr(ctx, x0, y - 27, bw, 54, 14);
+      const g = ctx.createLinearGradient(x0, y - 27, x0, y + 27);
+      g.addColorStop(0, 'rgba(13,66,88,0.98)'); g.addColorStop(1, 'rgba(6,30,44,0.98)');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#d4af37'; ctx.stroke();
+      GT.text(ctx, duel.banner.title, x0 + bw / 2, y - (duel.banner.sub ? 11 : 0), 30, '#ffe9a0', 'center', 900);
+      if (duel.banner.sub) GT.text(ctx, duel.banner.sub, x0 + bw / 2, y + 16, 14.5, '#bfe3f2', 'center', 700, 'Arial, sans-serif');
       ctx.restore();
     }
   }

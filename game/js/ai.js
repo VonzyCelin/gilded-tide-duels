@@ -47,6 +47,25 @@ function scorePlay(duel, side, card, target, difficulty) {
   else if (card.def.fx.includes('bounce') && target) s += GT.creatureValue(duel, foe, target);
   else if (card.def.type === 'relic') s += 8;
   else s += 4;
+  // Resonance awareness: the AI hears the court's music too. Continuing a
+  // same-suit chain is worth real value (the bonus fires immediately), a
+  // Court card is a useful wild echo, and a creature that completes a
+  // 3-of-a-suit board aura lifts the whole row's Attack.
+  const chain = side.resonance;
+  if (chain && chain.count >= 1 && card.def.suit === chain.suit) {
+    s += chain.count >= 2 ? 11 : 7;
+  } else if (chain && chain.count >= 1 && card.def.suit === 'court') {
+    s += 4;
+  } else if (chain && chain.count === 0) {
+    // Starting a chain the hand can continue next is quietly good.
+    const partners = side.hand.filter(c => c !== card && c.def.suit === card.def.suit).length;
+    if (partners > 0 && card.def.suit !== 'court') s += 2.5;
+  }
+  if (card.def.type === 'creature') {
+    const counts = GT.boardSuitCounts(side);
+    if (counts[card.def.suit] === 2) s += 6;       // completes the aura
+    else if (counts[card.def.suit] >= 3) s += 3;   // joins a resonant row
+  }
   // Noise: weaker duelists misjudge more.
   s += (duel.rng() - 0.5) * (10 - difficulty * 2);
   return s;
